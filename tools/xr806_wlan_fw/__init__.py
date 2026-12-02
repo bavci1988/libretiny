@@ -21,7 +21,8 @@ Only the firmware with the known SHA-256 is changed; see docs/WLAN_FIRMWARE_NOTE
 No changed firmware is stored: the stock file comes from the SDK and the result is written to the build directory.
 
 The modules are compiled at build time with the toolchain of the build. The free space in the firmware is small, so
-the modules are kept a little below it with every compiler used so far (GCC 10.3 and 13.2).
+the modules are kept a little below it with every compiler used so far (GCC 10.3 and 13.2), and the build stops when
+less than MIN_FREE_BYTES would stay free: a change that only just fits with one compiler may not fit with another.
 """
 
 from __future__ import annotations
@@ -61,6 +62,8 @@ CFLAGS = (
 )
 # Free code areas of 02.132: the vendor keepalive (two words in it are read by other functions and stay), the
 # vendor sleep handler and the debug hooks.
+# Room that must stay free in the code areas (3248 bytes in all; GCC 10.3 leaves 100, GCC 13.2 leaves 88)
+MIN_FREE_BYTES = 64
 CODE_AREAS = (
     (0x09009D84, 0x0900A084),
     (0x0900A088, 0x0900A5B8),
@@ -212,6 +215,14 @@ def build_modules(toolchain_bin: Path, work_dir: Path) -> Modules:
             raise WlanFirmwareModuleError(f"code area {index} overflows")
         if data:
             code[start] = data
+    free = sum(end - start for start, end in CODE_AREAS) - sum(
+        len(data) for data in code.values()
+    )
+    if free < MIN_FREE_BYTES:
+        raise WlanFirmwareModuleError(
+            f"the modules leave only {free} bytes free in the firmware, "
+            f"less than the {MIN_FREE_BYTES} kept for other compilers"
+        )
     if (
         symbols.get("ka") != KEEPALIVE_ADDRESS
         or symbols.get("sleep_record") != SLEEP_RECORD_ADDRESS
