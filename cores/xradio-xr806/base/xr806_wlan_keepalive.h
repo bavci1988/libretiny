@@ -67,6 +67,10 @@ void xr806_tcp_capture_begin(void);
  * @return the captured bytes (valid until the next capture); NULL if a write did not fit or went to another socket
  */
 const uint8_t *xr806_tcp_capture_end(int *fd, uint16_t *len);
+/** Bytes captured so far; also while the capture is open. */
+uint16_t xr806_tcp_capture_len(void);
+/** A write did not fit or went to another socket; also while the capture is open. */
+bool xr806_tcp_capture_overflow(void);
 /** The captured bytes of the last capture, also after an overflow. */
 const uint8_t *xr806_tcp_captured(void);
 /** Writes to the socket directly (never captured). */
