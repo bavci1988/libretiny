@@ -109,3 +109,14 @@ at pin VDD_LX). The firmware and the bootloader must match the board, or the chi
 `Power config conflict!`. The boards default to the LDO; for a board with the DC-DC converter, set
 `board_build.xr806_power = dcdc` in `platformio.ini` (in ESPHome: `power_supply: dcdc` under `xr806:`). This also selects the matching bootloader for the full flash
 image. An OTA update does not change the bootloader.
+
+### Keepalive in the WLAN firmware
+
+With `board_build.xr806_wlan_keepalive = yes` in `platformio.ini`, the build makes a changed copy of the SDK's WLAN
+firmware (`tools/xr806_wlan_fw`) and links it into the application. Its keepalive module sends prepared frames on one
+TCP connection while the CPU sleeps, so the peer does not time out the connection and wake the CPU; see
+`xr806_wlan_keepalive.h`. The flash image keeps the stock firmware: the application chooses with
+`xr806_wlan_fw_serve_patched()` what the WLAN driver loads the next time it starts the core, and checks with
+`xr806_wlan_fw_patched_running()` that the core runs it. With `board_build.xr806_wlan_fw_at_boot = yes` the driver
+gets the changed firmware already at boot. The changed firmware is made only from the known stock file
+(firmware 02.132); any other file stops the build.
