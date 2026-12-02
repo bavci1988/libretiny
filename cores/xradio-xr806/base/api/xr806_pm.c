@@ -8,6 +8,7 @@
 #include "driver/chip/hal_prcm.h"
 #include "driver/chip/hal_util.h"
 #include "driver/chip/hal_wakeup.h"
+#include "lwip/netif.h"
 #include "net/wlan/wlan.h"
 #include "net/wlan/wlan_ext_req.h"
 #include "pm/pm.h"
@@ -86,6 +87,8 @@ xr806_standby_result_t xr806_standby_enter(const xr806_standby_config_t *config)
 	uint32_t wake_io = pin - XR806_WAKE_PIN_FIRST;
 	bool pin_armed	 = false;
 	GPIO_InitParam previous;
+	// the timer counts from this call, also through the commit callback
+	uint64_t call_us = HAL_RTC_GetFreeRunTime();
 
 	if (pin >= 0 && xr806_wake_pin_event(pin) == 0) {
 		result.status = XR806_STANDBY_PIN_INVALID;
@@ -129,6 +132,19 @@ xr806_standby_result_t xr806_standby_enter(const xr806_standby_config_t *config)
 		result.status = XR806_STANDBY_REFUSED;
 		goto cleanup;
 	}
+	// PM arms the wake inputs only on entry, so a wake pulse during commit() is not latched; one that lasts is seen
+	if (pin_armed && wake_pin_at_level(pin, config->wake_falling)) {
+		result.status = XR806_STANDBY_PIN_ACTIVE;
+		goto cleanup;
+	}
+	// Armed again without the time commit() took; this also replaces a wake timer that commit() set
+	uint32_t spent_ms = (uint32_t)((HAL_RTC_GetFreeRunTime() - call_us) / 1000);
+	timer_ms		  = config->timer_ms > spent_ms ? config->timer_ms - spent_ms : 0;
+	timer_ms		  = MIN(MAX(timer_ms, WAKEUP_TIMER_MIN_TIME), XR806_WAKE_TIMER_MAX_MS);
+	if (HAL_Wakeup_SetTimer_mS(timer_ms) != 0) {
+		result.status = XR806_STANDBY_NO_TIMER;
+		goto cleanup;
+	}
 
 	HAL_Wakeup_SetEvent(0);
 	// waits for the wakelocks for at most PM_WAKELOCK_WAIT_MS, then returns after the wake-up
@@ -167,20 +183,36 @@ bool xr806_wakelock_release(void *wakelock) {
 	return wakelock != NULL && pm_wake_unlock(wakelock) == 0;
 }
 
-static uint8_t wlan_dtim = 1;
-static uint8_t wlan_listen_interval;
+// DTIM in the low byte, listen interval in the high byte, so both change together
+static uint16_t wlan_power_save = 1;
 
-void xr806_wlan_set_power_save(uint8_t dtim, uint8_t listen_interval) {
-	wlan_dtim			 = dtim;
-	wlan_listen_interval = listen_interval;
+// The task that sets the pair and WiFi's event task may both send it; whoever sends last sends the stored pair
+static bool send_power_save(struct netif *nif) {
+	uint16_t sent;
+	do {
+		sent = __atomic_load_n(&wlan_power_save, __ATOMIC_ACQUIRE);
+		if (wlan_ext_request(nif, WLAN_EXT_CMD_SET_PM_DTIM, sent & 0xFF) != 0 ||
+			wlan_ext_request(nif, WLAN_EXT_CMD_SET_LISTEN_INTERVAL, sent >> 8) != 0)
+			return false;
+	} while (__atomic_load_n(&wlan_power_save, __ATOMIC_ACQUIRE) != sent);
+	return true;
+}
+
+bool xr806_wlan_set_power_save(uint8_t dtim, uint8_t listen_interval) {
+	__atomic_store_n(&wlan_power_save, (uint16_t)(dtim | (listen_interval << 8)), __ATOMIC_RELEASE);
+	// Stored for the next connection; a connected station takes both now. The firmware also uses the listen interval
+	// as the longest wake period while the chip sleeps (SDK example wlan_low_power).
+	struct netif *nif = wlan_netif_get(WLAN_MODE_STA);
+	if (nif == NULL || !netif_is_link_up(nif))
+		return true;
+	return send_power_save(nif);
 }
 
 // The SDK switches power save on with every connection (net_ctrl.c), so WiFi applies it again then.
 bool xr806_wlan_apply_power_save(struct netif *nif, bool enable) {
 	if (nif == NULL)
 		return false;
-	if (enable && (wlan_ext_request(nif, WLAN_EXT_CMD_SET_PM_DTIM, wlan_dtim) != 0 ||
-				   wlan_ext_request(nif, WLAN_EXT_CMD_SET_LISTEN_INTERVAL, wlan_listen_interval) != 0))
+	if (enable && !send_power_save(nif))
 		return false;
 	return wlan_set_ps_mode(nif, enable) == 0;
 }

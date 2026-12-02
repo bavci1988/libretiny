@@ -5,9 +5,6 @@
 
 #include <xr806_pm.h>
 
-#include "lwip/netif.h"
-#include "net/wlan/wlan.h"
-#include "net/wlan/wlan_ext_req.h"
 #include "pm/pm.h"
 #include "sys/xr_debug.h"
 
@@ -88,14 +85,7 @@ bool lt_light_sleep_pin_valid(int pin) {
 }
 
 bool lt_wifi_set_sleep_interval(uint8_t interval, uint8_t listen_interval) {
-	xr806_wlan_set_power_save(interval, listen_interval);
-	// Stored for the next connection; a connected station takes both now. The firmware also uses the listen interval
-	// as the longest wake period while the chip sleeps (SDK example wlan_low_power).
-	struct netif *nif = wlan_netif_get(WLAN_MODE_STA);
-	if (nif == NULL || !netif_is_link_up(nif))
-		return true;
-	return wlan_ext_request(nif, WLAN_EXT_CMD_SET_PM_DTIM, interval) == 0 &&
-		   wlan_ext_request(nif, WLAN_EXT_CMD_SET_LISTEN_INTERVAL, listen_interval) == 0;
+	return xr806_wlan_set_power_save(interval, listen_interval);
 }
 
 bool lt_uart_wait_tx_done(uint8_t port, uint32_t timeout_ms) {
