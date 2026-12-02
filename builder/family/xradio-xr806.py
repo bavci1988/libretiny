@@ -313,6 +313,72 @@ queue.AppendPublic(
     LINKFLAGS=["-Wl,-u,PHY_RF_DPD_RecipFunc"],
 )
 
+# Keepalive in the WLAN firmware (board_build.xr806_wlan_keepalive = yes): the WLAN core keeps a TCP connection
+# alive while the CPU sleeps (xr806_wlan_keepalive.h). The flash image keeps the stock wlan_fw.bin; the changed copy
+# is built here from it, linked into XIP flash and served to the WLAN driver by the image_rw() wrapper.
+# With board_build.xr806_wlan_fw_at_boot = yes the driver gets the changed firmware already at boot.
+if board.get("build.xr806_wlan_keepalive", "no") == "yes":
+    import sys
+
+    sys.path.insert(0, join(env.PioPlatform().get_dir(), "tools"))
+    import xr806_wlan_fw
+
+    toolchain_bin = join(env.PioPlatform().get_package_dir("toolchain-gccarmnoneeabi"), "bin")
+
+    def build_wlan_fw(target, source, env):
+        from pathlib import Path
+
+        xr806_wlan_fw.write_firmware(Path(str(source[0])), Path(str(target[0])), Path(toolchain_bin))
+
+    wlan_fw = env.Command(
+        join("$BUILD_DIR", "wlan_fw_keepalive.bin"),
+        [
+            join("$SDK_DIR", "bin", "xradio_v3", "wlan_fw.bin"),
+            *env.Glob(join(env.PioPlatform().get_dir(), "tools", "xr806_wlan_fw", "*")),
+        ],
+        env.VerboseAction(build_wlan_fw, "Building WLAN firmware with the keepalive module"),
+    )
+    def write_blob_source(target, source, env):
+        # The firmware as read-only data in XIP flash
+        with open(str(target[0]), "w") as f:
+            f.write(
+                '    .section .xip_rodata.xr806_wlan_fw_keepalive, "a", %progbits\n'
+                "    .balign 4\n"
+                "    .global xr806_wlan_fw_keepalive\n"
+                "xr806_wlan_fw_keepalive:\n"
+                f'    .incbin "{source[0]}"\n'
+                "    .global xr806_wlan_fw_keepalive_end\n"
+                "xr806_wlan_fw_keepalive_end:\n"
+            )
+
+    blob_src = env.Command(
+        join("$BUILD_DIR", "wlan_fw_keepalive_blob.S"),
+        wlan_fw,
+        env.VerboseAction(write_blob_source, "Generating $TARGET"),
+    )
+    blob_obj = env.Command(
+        join("$BUILD_DIR", "wlan_fw_keepalive_blob.o"),
+        [blob_src, wlan_fw],
+        "$CC -mcpu=cortex-m33 -mthumb -c ${SOURCES[0]} -o $TARGET",
+    )
+    blob_lib = env.Command(
+        join("$BUILD_DIR", "libwlan_fw_keepalive.a"),
+        blob_obj,
+        "$AR rcs $TARGET $SOURCE",
+    )
+    queue.AppendPublic(
+        CPPDEFINES=[("LT_XR806_WLAN_KEEPALIVE", "1")],
+        LIBS=[blob_lib],
+        LINKFLAGS=[
+            # the keepalive captures the frames an application writes, and serves the changed firmware
+            "-Wl,-wrap,lwip_write",
+            "-Wl,-wrap,lwip_writev",
+            "-Wl,-wrap,image_rw",
+        ],
+    )
+    if board.get("build.xr806_wlan_fw_at_boot", "no") == "yes":
+        queue.AppendPublic(CPPDEFINES=[("LT_XR806_WLAN_FW_AT_BOOT", "1")])
+
 # Build all libraries
 queue.BuildLibraries()
 
