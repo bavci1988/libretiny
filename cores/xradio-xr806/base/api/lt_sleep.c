@@ -15,7 +15,29 @@ uint32_t lt_light_sleep_caps() {
 	return LT_SLEEP_CAP_ENTER | LT_SLEEP_CAP_KEEPS_WIFI;
 }
 
+// LT_WAKE_* bits of the SDK's wake events; any event without its own bit adds LT_WAKE_OTHER
+static uint32_t wake_reason_of(uint32_t event, int pin) {
+	uint32_t known	= XR806_WAKE_EVENT_TIMER | XR806_WAKE_EVENT_WLAN;
+	uint32_t reason = 0;
+	if (event & XR806_WAKE_EVENT_TIMER)
+		reason |= LT_WAKE_TIMER;
+	if (pin >= 0) {
+		uint32_t pin_event = xr806_wake_pin_event(pin);
+		known |= pin_event;
+		if (event & pin_event)
+			reason |= LT_WAKE_PIN;
+	}
+	if (event & XR806_WAKE_EVENT_WLAN)
+		reason |= LT_WAKE_WIFI;
+	if (event & ~known)
+		reason |= LT_WAKE_OTHER;
+	return reason;
+}
+
 lt_sleep_status_t lt_light_sleep_enter(const lt_sleep_config_t *config, uint32_t *wake_reason) {
+	if (wake_reason != NULL)
+		*wake_reason = 0;
+
 	if (config->pin >= 0 && !lt_light_sleep_pin_valid(config->pin))
 		return LT_SLEEP_PIN_INVALID;
 	xr806_standby_config_t standby = {
@@ -45,20 +67,15 @@ lt_sleep_status_t lt_light_sleep_enter(const lt_sleep_config_t *config, uint32_t
 		default:
 			return LT_SLEEP_FAILED;
 	}
-	// PM refused (e.g. the WLAN driver was still delivering data), so the chip did not sleep
+	// PM refused (e.g. the WLAN driver was still delivering data, or the wake pin was already active), so the chip
+	// did not sleep; the pending events name the source
 	if (result.pm_return != 0) {
 		if (wake_reason != NULL)
-			*wake_reason = (result.event & XR806_WAKE_EVENT_WLAN) ? LT_WAKE_WIFI : 0;
+			*wake_reason = wake_reason_of(result.event, config->pin) & ~LT_WAKE_OTHER;
 		return LT_SLEEP_REFUSED;
 	}
 	if (wake_reason != NULL) {
-		uint32_t reason = 0;
-		if (result.event & XR806_WAKE_EVENT_TIMER)
-			reason |= LT_WAKE_TIMER;
-		if (config->pin >= 0 && (result.event & xr806_wake_pin_event(config->pin)))
-			reason |= LT_WAKE_PIN;
-		if (result.event & XR806_WAKE_EVENT_WLAN)
-			reason |= LT_WAKE_WIFI;
+		uint32_t reason = wake_reason_of(result.event, config->pin);
 		if (reason == 0 || (result.event & (XR806_WAKE_EVENT_SOFTWARE | XR806_WAKE_EVENT_INTERNAL)))
 			reason |= LT_WAKE_OTHER;
 		*wake_reason = reason;
@@ -72,7 +89,8 @@ bool lt_light_sleep_pin_valid(int pin) {
 
 bool lt_wifi_set_sleep_interval(uint8_t interval, uint8_t listen_interval) {
 	xr806_wlan_set_power_save(interval, listen_interval);
-	// Stored for the next connection; a connected station takes it now
+	// Stored for the next connection; a connected station takes both now. The firmware also uses the listen interval
+	// as the longest wake period while the chip sleeps (SDK example wlan_low_power).
 	struct netif *nif = wlan_netif_get(WLAN_MODE_STA);
 	if (nif == NULL || !netif_is_link_up(nif))
 		return true;
@@ -96,10 +114,11 @@ lt_sleep_lock_t lt_sleep_lock_create(const char *name) {
 	return xr806_wakelock_create(name);
 }
 
+// The XR806 has sleep locks, so a NULL lock is one that could not be created
 bool lt_sleep_lock_acquire(lt_sleep_lock_t lock) {
-	return lock == NULL || xr806_wakelock_acquire(lock);
+	return lock != NULL && xr806_wakelock_acquire(lock);
 }
 
 bool lt_sleep_lock_release(lt_sleep_lock_t lock) {
-	return lock == NULL || xr806_wakelock_release(lock);
+	return lock != NULL && xr806_wakelock_release(lock);
 }
