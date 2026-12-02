@@ -25,9 +25,10 @@ uint32_t lt_light_sleep_caps() {
 }
 
 bool lt_wifi_set_sleep_interval(uint8_t interval, uint8_t listen_interval) {
-	// ARMINO counts beacons, not DTIM periods; the listen interval sent to the access point is its own
-	(void)listen_interval;
-	return bk_wifi_send_listen_interval_req(interval ? interval : 1) == BK_OK;
+	// ARMINO counts beacons, not DTIM periods; the listen interval sent to the access point is its own, so only 0
+	// (the chip default) can be kept
+	bool ok = bk_wifi_send_listen_interval_req(interval ? interval : 1) == BK_OK;
+	return ok && listen_interval == 0;
 }
 
 bool lt_uart_set_rx_enabled(uint8_t port, bool enabled) {
