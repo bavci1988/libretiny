@@ -36,10 +36,11 @@ typedef enum {
 } xr806_standby_status_t;
 
 typedef struct {
-	uint32_t timer_ms;		   //!< wake timer, at least 10 ms; always armed
+	uint32_t timer_ms;		   //!< wake timer from the call (commit included), at least 10 ms; always armed
 	int8_t wake_pin;		   //!< PA10..PA23 (GPIO number 10..23), or -1
 	bool wake_falling;		   //!< wake on a falling edge (with pull-up), else rising (pull-down)
-	bool (*commit)(void *arg); //!< called with the wake sources armed, right before PM entry; NULL to skip
+	bool (*commit)(void *arg); //!< called with the wake sources armed, right before PM entry; NULL to skip.
+							   //!< A wake timer it sets is replaced by timer_ms
 	void *arg;				   //!< argument of commit
 } xr806_standby_config_t;
 
@@ -90,9 +91,10 @@ bool xr806_wakelock_release(void *wakelock);
 
 /**
  * @brief DTIM period and listen interval used while WiFi sleep (power save) is on;
- * applied by WiFi.setSleep(true) and on every connection. Defaults: 1 and 0 (the AP's value).
+ * applied by WiFi.setSleep(true), on every connection and at once to a connected station.
+ * Defaults: 1 and 0 (the AP's value). False if the connected station did not take them.
  */
-void xr806_wlan_set_power_save(uint8_t dtim, uint8_t listen_interval);
+bool xr806_wlan_set_power_save(uint8_t dtim, uint8_t listen_interval);
 
 /**
  * @brief Count of received bytes that were lost (buffer full) or damaged (line error) on the UART.
