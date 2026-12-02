@@ -59,7 +59,9 @@ lt_sleep_status_t lt_light_sleep_enter(const lt_sleep_config_t *config, uint32_t
 			reason |= LT_WAKE_PIN;
 		if (result.event & XR806_WAKE_EVENT_WLAN)
 			reason |= LT_WAKE_WIFI;
-		*wake_reason = reason != 0 ? reason : LT_WAKE_OTHER;
+		if (reason == 0 || (result.event & (XR806_WAKE_EVENT_SOFTWARE | XR806_WAKE_EVENT_INTERNAL)))
+			reason |= LT_WAKE_OTHER;
+		*wake_reason = reason;
 	}
 	return LT_SLEEP_OK;
 }
