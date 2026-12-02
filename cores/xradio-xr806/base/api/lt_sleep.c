@@ -8,6 +8,8 @@
 #include "lwip/netif.h"
 #include "net/wlan/wlan.h"
 #include "net/wlan/wlan_ext_req.h"
+#include "pm/pm.h"
+#include "sys/xr_debug.h"
 
 uint32_t lt_light_sleep_caps() {
 	return LT_SLEEP_CAP_ENTER | LT_SLEEP_CAP_KEEPS_WIFI;
@@ -23,6 +25,12 @@ lt_sleep_status_t lt_light_sleep_enter(const lt_sleep_config_t *config, uint32_t
 		.commit		  = config->commit,
 		.arg		  = config->arg,
 	};
+	static bool pm_quiet = false;
+	if (!pm_quiet) {
+		// The SDK's power management prints several lines on every standby; keep only its warnings and errors
+		pm_set_debug_mask(ROM_WRN_MASK | ROM_ERR_MASK | ROM_ABORT_MASK);
+		pm_quiet = true;
+	}
 	xr806_standby_result_t result = xr806_standby_enter(&standby);
 	switch (result.status) {
 		case XR806_STANDBY_ENTERED:
@@ -38,8 +46,11 @@ lt_sleep_status_t lt_light_sleep_enter(const lt_sleep_config_t *config, uint32_t
 			return LT_SLEEP_FAILED;
 	}
 	// PM refused (e.g. the WLAN driver was still delivering data), so the chip did not sleep
-	if (result.pm_return != 0)
+	if (result.pm_return != 0) {
+		if (wake_reason != NULL)
+			*wake_reason = (result.event & XR806_WAKE_EVENT_WLAN) ? LT_WAKE_WIFI : 0;
 		return LT_SLEEP_REFUSED;
+	}
 	if (wake_reason != NULL) {
 		uint32_t reason = 0;
 		if (result.event & XR806_WAKE_EVENT_TIMER)
@@ -77,4 +88,16 @@ bool lt_uart_is_idle(uint8_t port) {
 
 uint32_t lt_uart_activity(uint8_t port) {
 	return xr806_uart_activity(port);
+}
+
+lt_sleep_lock_t lt_sleep_lock_create(const char *name) {
+	return xr806_wakelock_create(name);
+}
+
+bool lt_sleep_lock_acquire(lt_sleep_lock_t lock) {
+	return lock == NULL || xr806_wakelock_acquire(lock);
+}
+
+bool lt_sleep_lock_release(lt_sleep_lock_t lock) {
+	return lock == NULL || xr806_wakelock_release(lock);
 }
