@@ -1,12 +1,16 @@
 #include "WiFiPrivate.h"
 
 WiFiClass::WiFiClass() {
-	data		  = (WiFiData *)calloc(1, sizeof(WiFiData));
-	DATA->scanSem = xSemaphoreCreateBinary();
+	data			= (WiFiData *)calloc(1, sizeof(WiFiData));
+	DATA->scanSem	= xSemaphoreCreateBinary();
+	DATA->scanMutex = xSemaphoreCreateMutex();
+	// as in the Arduino core for ESP32
+	DATA->autoReconnect = true;
 }
 
 WiFiClass::~WiFiClass() {
 	vSemaphoreDelete(DATA->scanSem);
+	vSemaphoreDelete(DATA->scanMutex);
 	free(data);
 	data = NULL;
 }

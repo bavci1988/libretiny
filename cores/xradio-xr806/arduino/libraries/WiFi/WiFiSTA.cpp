@@ -82,9 +82,20 @@ bool WiFiClass::reconnect(const uint8_t *bssid) {
 	DATA->staEnabled = false;
 	if (wlan_sta_set(ssid, ssid_len, info.password ? psk : NULL) != 0)
 		return false;
+	// set every time: without a BSSID, a binding from an earlier call is released
+	wlan_sta_config_t config;
+	memset(&config, 0, sizeof(config));
+	config.field = WLAN_STA_FIELD_BSSID;
+	if (bssid) {
+		memcpy(config.u.bssid.bssid, bssid, WLAN_MAC_ADDR_LEN);
+		config.u.bssid.bssid_set = 1;
+	}
+	if (wlan_sta_set_config(&config) != 0)
+		return false;
 	if (wlan_sta_enable() != 0)
 		return false;
 	DATA->staEnabled = true;
+	wlan_sta_set_autoconnect(DATA->autoReconnect);
 	// after wlan_sta_disconnect() (WiFi.disconnect()), enabling the station does not join again
 	wlan_sta_connect();
 	return true;
@@ -98,11 +109,12 @@ bool WiFiClass::disconnect(bool wifiOff) {
 }
 
 bool WiFiClass::setAutoReconnect(bool autoReconnect) {
+	DATA->autoReconnect = autoReconnect;
 	return wlan_sta_set_autoconnect(autoReconnect) == 0;
 }
 
 bool WiFiClass::getAutoReconnect() {
-	return false;
+	return DATA->autoReconnect;
 }
 
 IPAddress WiFiClass::localIP() {

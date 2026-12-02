@@ -48,7 +48,12 @@ typedef struct {
 	bool staEnabled;
 	bool apEnabled;
 	WiFiMode mode;
+	bool scanFailed;
+	// the SDK has no getter; applied again whenever the station is enabled
+	bool autoReconnect;
 	SemaphoreHandle_t scanSem;
+	// held while the scan results are written, discarded or deleted (main and sys_ctrl task)
+	SemaphoreHandle_t scanMutex;
 	WiFiNetworkInfo sta;
 	WiFiNetworkInfo ap;
 } WiFiData;
