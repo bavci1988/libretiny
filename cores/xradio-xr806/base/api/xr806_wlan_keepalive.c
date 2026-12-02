@@ -280,6 +280,14 @@ const uint8_t *xr806_tcp_capture_end(int *fd, uint16_t *len) {
 	return capture.overflow ? NULL : capture.data;
 }
 
+uint16_t xr806_tcp_capture_len(void) {
+	return capture.len;
+}
+
+bool xr806_tcp_capture_overflow(void) {
+	return capture.overflow;
+}
+
 const uint8_t *xr806_tcp_captured(void) {
 	return capture.data;
 }
