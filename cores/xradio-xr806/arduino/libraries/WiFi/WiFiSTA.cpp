@@ -85,6 +85,7 @@ bool WiFiClass::reconnect(const uint8_t *bssid) {
 	if (wlan_sta_enable() != 0)
 		return false;
 	DATA->staEnabled = true;
+	wlan_sta_set_autoconnect(DATA->autoReconnect);
 	// after wlan_sta_disconnect() (WiFi.disconnect()), enabling the station does not join again
 	wlan_sta_connect();
 	return true;
@@ -98,11 +99,12 @@ bool WiFiClass::disconnect(bool wifiOff) {
 }
 
 bool WiFiClass::setAutoReconnect(bool autoReconnect) {
+	DATA->autoReconnect = autoReconnect;
 	return wlan_sta_set_autoconnect(autoReconnect) == 0;
 }
 
 bool WiFiClass::getAutoReconnect() {
-	return false;
+	return DATA->autoReconnect;
 }
 
 IPAddress WiFiClass::localIP() {

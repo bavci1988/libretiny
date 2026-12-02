@@ -4,6 +4,8 @@ WiFiClass::WiFiClass() {
 	data			= (WiFiData *)calloc(1, sizeof(WiFiData));
 	DATA->scanSem	= xSemaphoreCreateBinary();
 	DATA->scanMutex = xSemaphoreCreateMutex();
+	// as in the Arduino core for ESP32
+	DATA->autoReconnect = true;
 }
 
 WiFiClass::~WiFiClass() {
