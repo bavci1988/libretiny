@@ -53,9 +53,8 @@ IPAddress WiFiClass::hostByName(const char *hostname) {
 	return IPAddress();
 }
 
-// LT_AUTO_LIGHT_SLEEP: the CPU may sleep only while the station can be woken by its access point
+// light sleep (APP1 vote): the CPU may sleep only while the station can be woken by its access point
 void wifiUpdateSleep() {
-#if LT_AUTO_LIGHT_SLEEP
 	if (!pWiFi)
 		return; // setSleep() before the first mode change
 	static bool allowed = false;
@@ -66,7 +65,6 @@ void wifiUpdateSleep() {
 	if (allow != allowed)
 		LT_IM(WIFI, "Light sleep %s", allow ? "allowed" : "forbidden");
 	allowed = allow;
-#endif
 }
 
 bool WiFiClass::setSleep(bool enable) {

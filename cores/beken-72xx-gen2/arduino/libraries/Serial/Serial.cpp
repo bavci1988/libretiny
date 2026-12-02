@@ -11,6 +11,8 @@ extern int uart_read_byte(uart_id_t id);
 extern bk_err_t uart_write_byte(uart_id_t id, uint8_t data);
 // UARTs checked before entering low-voltage sleep (pm_hooks.c)
 extern uint32_t lt_uart_tx_mask;
+// bytes sent and received, for lt_uart_activity() (lt_sleep.c)
+extern uint32_t lt_uart_activity_count[];
 }
 
 // LibreTiny port N is SoC UART N (datasheet numbering), which is ARMINO UART_ID_N
@@ -19,9 +21,12 @@ extern uint32_t lt_uart_tx_mask;
 static void callback(uart_id_t id, void *param) {
 	SerialRingBuffer *buf = (SerialRingBuffer *)param;
 	int ch;
+	uint32_t count = 0;
 	while ((ch = uart_read_byte(id)) != -1) {
 		buf->store_char(ch);
+		count++;
 	}
+	__atomic_fetch_add(&lt_uart_activity_count[id], count, __ATOMIC_RELAXED);
 }
 
 void SerialClass::beginPrivate(unsigned long baudrate, uint16_t config) {
@@ -80,6 +85,7 @@ size_t SerialClass::write(uint8_t c) {
 	if (!this->data)
 		return 0;
 	uart_write_byte(UART_ID(this->port), c);
+	__atomic_fetch_add(&lt_uart_activity_count[UART_ID(this->port)], 1, __ATOMIC_RELAXED);
 	return 1;
 }
 
