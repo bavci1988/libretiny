@@ -13,6 +13,9 @@ uint16_t analogReadVoltage(pin_size_t pinNumber) {
 	if (pin->gpio < 10 || pin->gpio > 16)
 		return 0;
 	ADC_Channel channel = (ADC_Channel)(pin->gpio - 10);
+	// HAL_ADC_Conv_Polling() switches the pin to the ADC function and leaves it disabled afterwards, so the pin
+	// gives up its other modes, as analogWrite() does; a later pinMode() or analogWrite() sets it up again
+	pinRemoveMode(pin, PIN_GPIO | PIN_IRQ | PIN_PWM);
 
 	ADC_InitParam param = {
 		.work_clk  = ADC_WORKCLK_HFCLK,
