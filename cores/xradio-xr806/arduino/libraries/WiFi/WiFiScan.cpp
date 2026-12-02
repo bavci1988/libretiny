@@ -65,8 +65,11 @@ int16_t WiFiClass::scanNetworks(bool async, bool showHidden, bool passive, uint3
 			return WIFI_SCAN_RUNNING;
 		}
 	}
+	xSemaphoreGive(DATA->scanMutex);
+	// the SDK calls run without the mutex, so they never wait for a sys_ctrl task blocked on it
 	if (DATA->mode != WIFI_MODE_AP)
 		enableSTA(true);
+	xSemaphoreTake(DATA->scanMutex, portMAX_DELAY);
 	scanDelete();
 	scanInit();
 	DATA->scanFailed = false;
@@ -81,7 +84,6 @@ int16_t WiFiClass::scanNetworks(bool async, bool showHidden, bool passive, uint3
 	xSemaphoreTake(DATA->scanSem, 0); // reset the semaphore
 	scan->running = true;
 	scan->timeout = millis() + maxMsPerChannel * 20 + 1000;
-	// released before the SDK call, which must not wait for a sys_ctrl task blocked on the mutex
 	xSemaphoreGive(DATA->scanMutex);
 	if ((DATA->mode == WIFI_MODE_AP ? wlan_ap_scan(&param) : wlan_sta_scan(&param)) != 0) {
 		xSemaphoreTake(DATA->scanMutex, portMAX_DELAY);
