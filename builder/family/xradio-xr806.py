@@ -1,4 +1,3 @@
-import subprocess
 from os.path import join
 from shutil import copyfile
 
@@ -9,32 +8,6 @@ env: Environment = DefaultEnvironment()
 board: PlatformBoardConfig = env.BoardConfig()
 queue = env.AddLibraryQueue("xradio-xr806")
 env.ConfigureFamily()
-
-# No ltchiptool release supports XR806 yet; the build needs its image tools (elf2bin) from this fork.
-# The released version passes the version check in main.py, so it is checked here by its XR806 support.
-LTCHIPTOOL_XR806 = (
-    "git+https://github.com/bavci1988/ltchiptool@9b530a5b57d4838876613765114c8d0e02e62783"
-)
-has_xr806 = subprocess.run(
-    [
-        env.subst("${LTPYTHONEXE}"),
-        "-c",
-        "import sys; from ltchiptool.soc.xr806.binary import XR806Binary; "
-        "sys.exit('elf2bin' not in XR806Binary.__dict__)",
-    ],
-    capture_output=True,
-)
-if has_xr806.returncode != 0:
-    try:
-        env.RunCommand(
-            *env["LTPIPCMD"]("install", "-U", f"ltchiptool @ {LTCHIPTOOL_XR806}"),
-            message="LibreTiny: Installing ltchiptool with XR806 support",
-        )
-    except Exception as e:
-        env.PrintCommandError(
-            e, message="LibreTiny: Error! Couldn't install ltchiptool with XR806 support"
-        )
-        raise SystemExit(1)
 
 # Load prj_config.h into env
 env.LoadConfig(join("$FAMILY_DIR", "base", "config", "prj_config.h"))
