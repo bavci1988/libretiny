@@ -453,7 +453,9 @@ bool xr806_keepalive_start(
 	uint32_t backup_timer_ms
 ) {
 	size_t bytes = (size_t)frame_count * frame_len;
-	if (frame_count == 0 || frame_len == 0 || period_s == 0 || bytes > XR806_KEEPALIVE_FRAME_BYTES)
+	// Checked before any command goes to the firmware: the SDK would turn a longer time into a short one
+	if (frame_count == 0 || frame_len == 0 || period_s == 0 || bytes > XR806_KEEPALIVE_FRAME_BYTES ||
+		backup_timer_ms < WAKEUP_TIMER_MIN_TIME || backup_timer_ms > XR806_WAKE_TIMER_MAX_MS)
 		return false;
 	wlan_ext_p2p_svr_set_t *svr = &offload_cmd.svr;
 	memset(svr, 0, sizeof(*svr));

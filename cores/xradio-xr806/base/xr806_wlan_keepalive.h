@@ -115,7 +115,8 @@ typedef struct {
 /**
  * Starts the keepalive: the firmware sends frame k after the peer acknowledged k frames, one per period, and stops
  * after wake_frames frames, so that the peer's own message wakes the CPU. Also sets the CPU's wake timer to
- * backup_timer_ms, for a peer that does not send.
+ * backup_timer_ms (WAKEUP_TIMER_MIN_TIME to XR806_WAKE_TIMER_MAX_MS), for a peer that does not send. A standby
+ * entered after this may replace that timer with its own.
  * @param frames frame_count frames of frame_len bytes, back to back (at most XR806_KEEPALIVE_FRAME_BYTES)
  * @param host_sleep tell the firmware that the host sleeps (it then filters what wakes it)
  * @return false if the firmware refused; call xr806_keepalive_stop() then
