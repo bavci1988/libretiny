@@ -246,17 +246,21 @@ ssize_t __real_lwip_write(int s, const void *data, size_t size);
 ssize_t __real_lwip_writev(int s, const struct iovec *iov, int iovcnt);
 
 ssize_t __wrap_lwip_write(int s, const void *data, size_t size) {
-	if (!capturing_here()) {
+	if (capturing_here())
+		return capture_write(s, data, size);
+	// Only bytes that were really written refresh the peer's idle timer
+	ssize_t written = __real_lwip_write(s, data, size);
+	if (written > 0)
 		last_write_ms = uptime_ms();
-		return __real_lwip_write(s, data, size);
-	}
-	return capture_write(s, data, size);
+	return written;
 }
 
 ssize_t __wrap_lwip_writev(int s, const struct iovec *iov, int iovcnt) {
 	if (!capturing_here()) {
-		last_write_ms = uptime_ms();
-		return __real_lwip_writev(s, iov, iovcnt);
+		ssize_t written = __real_lwip_writev(s, iov, iovcnt);
+		if (written > 0)
+			last_write_ms = uptime_ms();
+		return written;
 	}
 	ssize_t total = 0;
 	for (int i = 0; i < iovcnt; ++i)
@@ -309,18 +313,25 @@ static void put_ip4(uint8_t out[4], const ip4_addr_t *addr) {
 	memcpy(out, &addr->addr, 4);
 }
 
-// The lwIP build here has no core locking. The caller reads an idle connection right before the sleep, from the task
-// that owns the socket, so the tcpip thread has nothing to change in these fields.
-int xr806_offload_read_tcp(int fd, struct xr806_offload_tcp *out) {
-	struct netif *nif	   = wlan_netif_get(WLAN_MODE_STA);
-	struct lwip_sock *sock = lwip_socket_dbg_get_socket(fd);
-	if (sock == NULL || sock->conn == NULL || NETCONNTYPE_GROUP(sock->conn->type) != NETCONN_TCP)
-		return -1;
-	const struct tcp_pcb *pcb = sock->conn->pcb.tcp;
+struct read_call {
+	struct tcpip_api_call_data base;
+	struct lwip_sock *sock;
+	struct xr806_offload_tcp *out;
+	int result;
+};
+
+// Runs in the tcpip thread, which owns the PCB and the ARP table
+static err_t do_read_tcp(struct tcpip_api_call_data *call) {
+	struct read_call *read		  = (struct read_call *)call;
+	struct xr806_offload_tcp *out = read->out;
+	struct netif *nif			  = wlan_netif_get(WLAN_MODE_STA);
+	const struct tcp_pcb *pcb	  = read->sock->conn != NULL ? read->sock->conn->pcb.tcp : NULL;
+	read->result				  = -1;
 	if (pcb == NULL)
-		return -1;
+		return ERR_OK;
+	read->result = -2;
 	if (nif == NULL || !IP_IS_V4(&pcb->remote_ip) || ip4_addr_isany_val(*netif_ip4_addr(nif)))
-		return -2;
+		return ERR_OK;
 
 	memset(out, 0, sizeof(*out));
 	out->snd_nxt	 = pcb->snd_nxt;
@@ -340,23 +351,40 @@ int xr806_offload_read_tcp(int fd, struct xr806_offload_tcp *out) {
 	}
 	struct eth_addr *mac	= NULL;
 	const ip4_addr_t *found = NULL;
+	read->result			= -3;
 	if (etharp_find_addr(nif, &next_hop, &mac, &found) < 0 || mac == NULL)
-		return -3;
+		return ERR_OK;
 	memcpy(out->next_hop_mac, mac->addr, sizeof(out->next_hop_mac));
-	return 0;
+	read->result = 0;
+	return ERR_OK;
+}
+
+int xr806_offload_read_tcp(int fd, struct xr806_offload_tcp *out) {
+	struct lwip_sock *sock = lwip_socket_dbg_get_socket(fd);
+	if (sock == NULL || sock->conn == NULL || NETCONNTYPE_GROUP(sock->conn->type) != NETCONN_TCP)
+		return -1;
+	struct read_call call;
+	memset(&call, 0, sizeof(call));
+	call.sock	= sock;
+	call.out	= out;
+	call.result = -1;
+	if (tcpip_api_call(do_read_tcp, &call.base) != ERR_OK)
+		return -1;
+	return call.result;
 }
 
 struct advance_call {
 	struct tcpip_api_call_data base;
-	struct tcp_pcb *pcb;
+	struct lwip_sock *sock;
 	uint32_t bytes;
 	int result;
 };
 
 static err_t do_advance(struct tcpip_api_call_data *call) {
 	struct advance_call *advance = (struct advance_call *)call;
-	struct tcp_pcb *pcb			 = advance->pcb;
-	if (pcb->state != ESTABLISHED) {
+	// The PCB is looked up here, in the tcpip thread: a reset from the peer may have freed the one seen before
+	struct tcp_pcb *pcb = advance->sock->conn != NULL ? advance->sock->conn->pcb.tcp : NULL;
+	if (pcb == NULL || pcb->state != ESTABLISHED) {
 		advance->result = -1;
 	} else if (pcb->unsent != NULL || pcb->unacked != NULL) {
 		advance->result = -2;
@@ -372,12 +400,11 @@ static err_t do_advance(struct tcpip_api_call_data *call) {
 
 int xr806_offload_advance(int fd, uint32_t bytes) {
 	struct lwip_sock *sock = lwip_socket_dbg_get_socket(fd);
-	if (sock == NULL || sock->conn == NULL || NETCONNTYPE_GROUP(sock->conn->type) != NETCONN_TCP ||
-		sock->conn->pcb.tcp == NULL)
+	if (sock == NULL || sock->conn == NULL || NETCONNTYPE_GROUP(sock->conn->type) != NETCONN_TCP)
 		return -1;
 	struct advance_call call;
 	memset(&call, 0, sizeof(call));
-	call.pcb	= sock->conn->pcb.tcp;
+	call.sock	= sock;
 	call.bytes	= bytes;
 	call.result = -1;
 	if (tcpip_api_call(do_advance, &call.base) != ERR_OK)
@@ -426,7 +453,7 @@ bool xr806_keepalive_start(
 	uint32_t backup_timer_ms
 ) {
 	size_t bytes = (size_t)frame_count * frame_len;
-	if (frame_count == 0 || bytes > XR806_KEEPALIVE_FRAME_BYTES)
+	if (frame_count == 0 || frame_len == 0 || period_s == 0 || bytes > XR806_KEEPALIVE_FRAME_BYTES)
 		return false;
 	wlan_ext_p2p_svr_set_t *svr = &offload_cmd.svr;
 	memset(svr, 0, sizeof(*svr));
@@ -476,7 +503,10 @@ bool xr806_keepalive_start(
 	if (host_sleep && request(WLAN_EXT_CMD_SET_P2P_HOST_SLEEP, 1) != 0)
 		return false;
 	// Backup timer, for a peer that does not send
-	HAL_Wakeup_SetTimer_mS(backup_timer_ms);
+	if (HAL_Wakeup_SetTimer_mS(backup_timer_ms) != 0) {
+		xr806_keepalive_stop();
+		return false;
+	}
 	return true;
 }
 
@@ -505,6 +535,8 @@ void xr806_keepalive_host_awake(void) {
 }
 
 void xr806_keepalive_stop(void) {
+	// The host-sleep filter has a command of its own; the other two leave it on
+	request(WLAN_EXT_CMD_SET_P2P_HOST_SLEEP, 0);
 	memset(&offload_cmd.kpalive, 0, sizeof(offload_cmd.kpalive));
 	request(WLAN_EXT_CMD_SET_P2P_KPALIVE_CFG, (uint32_t)&offload_cmd.kpalive);
 	memset(&offload_cmd.svr, 0, sizeof(offload_cmd.svr));
