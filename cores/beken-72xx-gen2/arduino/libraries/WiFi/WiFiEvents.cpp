@@ -151,6 +151,8 @@ static bk_err_t wifiEventCallback(void *arg, event_module_t module, int event_id
 				if (pDATA->staLinked)
 					pDATA->staLost = true;
 				pDATA->staLinked = false;
+				pDATA->staHasIp	 = false;
+				wifiUpdateSleep();
 				wifiEventSend(ARDUINO_EVENT_WIFI_STA_DISCONNECTED, info ? reasonToArduino(info->disconnect_reason) : 0);
 				break;
 			}
@@ -164,9 +166,11 @@ static bk_err_t wifiEventCallback(void *arg, event_module_t module, int event_id
 	} else if (module == EVENT_MOD_NETIF && event_id == EVENT_NETIF_GOT_IP4) {
 		netif_event_got_ip4_t *info = (netif_event_got_ip4_t *)event_data;
 		if (!info || info->netif_if == NETIF_IF_STA) {
+			pDATA->staHasIp = true;
 			// ARMINO ignores power save requests while the SoftAP runs; apply it again when connected
 			if (pDATA->sleep)
 				bk_wifi_sta_pm_enable();
+			wifiUpdateSleep();
 			wifiEventSend(ARDUINO_EVENT_WIFI_STA_GOT_IP, 0);
 		}
 	}
