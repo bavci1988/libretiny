@@ -30,9 +30,8 @@ void lt_init_family() {
 #else
 	bk_set_printf_sync(1);
 #endif
-#if LT_AUTO_LIGHT_SLEEP
-	// the WiFi library decides with the APP1 vote; the application may veto with lt_light_sleep_allow(false)
+	// light sleep needs both votes: APP1 is the WiFi library's (station connected with power saving, no SoftAP),
+	// APP the application's (lt_light_sleep_allow()), given at boot only with LT_AUTO_LIGHT_SLEEP
 	bk_pm_module_vote_sleep_ctrl(PM_SLEEP_MODULE_NAME_APP1, 0, 0);
-	bk_pm_module_vote_sleep_ctrl(PM_SLEEP_MODULE_NAME_APP, 1, 0);
-#endif
+	bk_pm_module_vote_sleep_ctrl(PM_SLEEP_MODULE_NAME_APP, LT_AUTO_LIGHT_SLEEP ? 1 : 0, 0);
 }
