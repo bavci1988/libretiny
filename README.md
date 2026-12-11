@@ -17,10 +17,11 @@
 ![BK7231](https://img.shields.io/badge/-bk7231-blue)
 ![LN882H](https://img.shields.io/badge/-ln882h-blue)
 ![XR806](https://img.shields.io/badge/-xr806-blue)
+![BK7236](https://img.shields.io/badge/-bk7236-blue)
 
 </div>
 
-PlatformIO development platform for BK7231, RTL8710/RTL8720, LN882H and XR806 IoT chips.
+PlatformIO development platform for BK7231, BK7236, RTL8710/RTL8720, LN882H and XR806 IoT chips.
 
 The main goal of this project is to provide a usable build environment for IoT developers. While also providing vendor SDKs as PlatformIO cores,
 the project focuses on developing working Arduino-compatible cores for supported families. The cores are inspired by Espressif's official core for ESP32,
