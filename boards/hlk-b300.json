@@ -1,0 +1,17 @@
+{
+	"_base": [
+		"beken-7239n",
+		"ic/bk7239n",
+		"pcb/hlk-b300"
+	],
+	"build": {
+		"mcu": "bk7239n",
+		"variant": "hlk-b300"
+	},
+	"name": "HLK-B300 Wi-Fi Module",
+	"url": "https://www.hlktech.net/",
+	"vendor": "Shenzhen Hi-Link Electronic Co., Ltd",
+	"pcb": {
+		"symbol": "HLK-B300"
+	}
+}
