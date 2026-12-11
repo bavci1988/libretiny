@@ -19,6 +19,8 @@ MEMORY
   PSRAM (rwx) : ORIGIN = (0x60000000 + (0)), LENGTH = 0x4000000
 }
 ENTRY(Reset_Handler)
+/* start of the app image (ltchiptool elf2bin) */
+__app_image_start = ORIGIN(SYS_PERSIST);
 SECTIONS
 {
     /* sys_persist_config block in front of the vector table, read by sys_hal at startup */
