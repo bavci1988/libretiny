@@ -32,6 +32,7 @@ extern "C" {
 #include <components/event.h>
 #include <components/netif.h>
 #include <components/system.h>
+#include <modules/pm.h>
 #include <modules/wifi.h>
 #include <os/mem.h>
 
@@ -61,6 +62,9 @@ IPAddress configToIp(const char *str);
 extern void wifiEventSendArduino(EventId event);
 extern void startWifiTask();
 
+// WiFiGeneric.cpp
+extern void wifiUpdateSleep();
+
 #ifndef MACSTR
 #define MACSTR	   "%02x:%02x:%02x:%02x:%02x:%02x"
 #define MAC2STR(a) (a)[0], (a)[1], (a)[2], (a)[3], (a)[4], (a)[5]
@@ -71,8 +75,10 @@ typedef struct {
 	WiFiStatus staStatus;
 	bool staEnabled;
 	bool apEnabled;
+	bool apRunning;
 	bool staLinked;
 	bool staLost;
+	bool staHasIp;
 	bool sleep;
 	bool useStaticIp;
 	netif_ip4_config_t staIp;

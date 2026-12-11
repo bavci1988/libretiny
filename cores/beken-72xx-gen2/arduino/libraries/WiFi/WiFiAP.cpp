@@ -34,8 +34,13 @@ bool WiFiClass::softAP(const char *ssid, const char *passphrase, int channel, bo
 		maxClients = CONFIG_WIFI_MAC_SUPPORT_STAS_MAX_NUM;
 	config.max_con = maxClients;
 
+	// the CPU must stay awake for the SoftAP clients
+	DATA->apRunning = true;
+	wifiUpdateSleep();
 	if (bk_wifi_ap_set_config(&config) != BK_OK || bk_wifi_ap_start() != BK_OK) {
 		LT_EM(WIFI, "SoftAP failed");
+		DATA->apRunning = false;
+		wifiUpdateSleep();
 		return false;
 	}
 	return true;
@@ -62,6 +67,8 @@ bool WiFiClass::softAPdisconnect(bool wifiOff) {
 	// power save is only possible without the SoftAP
 	if (DATA->sleep)
 		bk_wifi_sta_pm_enable();
+	DATA->apRunning = false;
+	wifiUpdateSleep();
 	return ret;
 }
 

@@ -4,6 +4,7 @@
 #include <sdk_private.h>
 
 #include <components/system.h>
+#include <modules/pm.h>
 #include <printf/printf.h>
 
 extern bk_err_t uart_write_byte(uart_id_t id, uint8_t data);
@@ -15,7 +16,6 @@ void putchar_(char c) {
 void putchar_p(char c, unsigned long port) {
 	uart_write_byte(port & 0xFF, c);
 }
-
 WRAP_PRINTF(bk_printf);
 
 // in this file, as it is always linked: lt_main() only has a weak reference to lt_init_family()
@@ -29,5 +29,10 @@ void lt_init_family() {
 	bk_set_printf_enable(0);
 #else
 	bk_set_printf_sync(1);
+#endif
+#if LT_AUTO_LIGHT_SLEEP
+	// the WiFi library decides with the APP1 vote; the application may veto with lt_light_sleep_allow(false)
+	bk_pm_module_vote_sleep_ctrl(PM_SLEEP_MODULE_NAME_APP1, 0, 0);
+	bk_pm_module_vote_sleep_ctrl(PM_SLEEP_MODULE_NAME_APP, 1, 0);
 #endif
 }

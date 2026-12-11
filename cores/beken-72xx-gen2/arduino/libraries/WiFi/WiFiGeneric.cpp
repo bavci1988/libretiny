@@ -14,6 +14,9 @@ bool WiFiClass::modePriv(WiFiMode mode, WiFiModeAction sta, WiFiModeAction ap) {
 		LT_DM(WIFI, "Disabling STA");
 		bk_wifi_sta_stop();
 		DATA->staEnabled = false;
+		DATA->staLinked	 = false;
+		DATA->staHasIp	 = false;
+		wifiUpdateSleep();
 		DATA->staStatus	 = WL_DISCONNECTED;
 		wifiEventSendArduino(ARDUINO_EVENT_WIFI_STA_STOP);
 	}
@@ -50,9 +53,26 @@ IPAddress WiFiClass::hostByName(const char *hostname) {
 	return IPAddress();
 }
 
+// LT_AUTO_LIGHT_SLEEP: the CPU may sleep only while the station can be woken by its access point
+void wifiUpdateSleep() {
+#if LT_AUTO_LIGHT_SLEEP
+	if (!pWiFi)
+		return; // setSleep() before the first mode change
+	static bool allowed = false;
+	bool allow			= pDATA->sleep && pDATA->staHasIp && !pDATA->apRunning;
+	// own vote (APP1), so that lt_light_sleep_allow() stays with the application;
+	// voted on every call, as this runs in several tasks
+	bk_pm_module_vote_sleep_ctrl(PM_SLEEP_MODULE_NAME_APP1, allow ? 1 : 0, 0);
+	if (allow != allowed)
+		LT_IM(WIFI, "Light sleep %s", allow ? "allowed" : "forbidden");
+	allowed = allow;
+#endif
+}
+
 bool WiFiClass::setSleep(bool enable) {
 	LT_DM(WIFI, "WiFi sleep mode %u", enable);
 	DATA->sleep = enable;
+	wifiUpdateSleep();
 	if (!DATA->staEnabled)
 		return true;
 	return (enable ? bk_wifi_sta_pm_enable() : bk_wifi_sta_pm_disable()) == BK_OK;
