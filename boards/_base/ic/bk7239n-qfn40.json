@@ -1,0 +1,156 @@
+{
+	"pcb": {
+		"ic": {
+			"1": {
+				"C_NAME": "GPIO19",
+				"GPIO": "P19",
+				"IRQ": null,
+				"PWM": 5,
+				"UART": "2_TX"
+			},
+			"2": {
+				"C_NAME": "GPIO20",
+				"GPIO": "P20",
+				"IRQ": null,
+				"I2C": "0_SCL",
+				"PWM": 6
+			},
+			"3": {
+				"C_NAME": "GPIO21",
+				"GPIO": "P21",
+				"IRQ": null,
+				"I2C": "0_SDA",
+				"PWM": 7
+			},
+			"16": {
+				"C_NAME": "GPIO7",
+				"GPIO": "P7",
+				"IRQ": null,
+				"PWM": 1,
+				"ADC": 6
+			},
+			"17": {
+				"C_NAME": "GPIO6",
+				"GPIO": "P6",
+				"IRQ": null,
+				"PWM": 0,
+				"ADC": 5
+			},
+			"18": {
+				"C_NAME": "GPIO5",
+				"GPIO": "P5",
+				"IRQ": null,
+				"I2C": "1_SDA",
+				"PWM": 9,
+				"ADC": 4
+			},
+			"19": {
+				"C_NAME": "GPIO4",
+				"GPIO": "P4",
+				"IRQ": null,
+				"I2C": "1_SCL",
+				"ADC": 3
+			},
+			"20": {
+				"C_NAME": "GPIO1",
+				"GPIO": "P1",
+				"IRQ": null,
+				"I2C": "1_SDA",
+				"UART": "1_RX",
+				"SWD": "DIO"
+			},
+			"21": {
+				"C_NAME": "GPIO0",
+				"GPIO": "P0",
+				"IRQ": null,
+				"I2C": "1_SCL",
+				"UART": "1_TX",
+				"SWD": "CLK"
+			},
+			"22": {
+				"C_NAME": "GPIO8",
+				"GPIO": "P8",
+				"IRQ": null,
+				"PWM": 2,
+				"ADC": 10
+			},
+			"23": {
+				"C_NAME": "GPIO9",
+				"GPIO": "P9",
+				"IRQ": null,
+				"PWM": 3
+			},
+			"24": {
+				"C_NAME": "GPIO10",
+				"GPIO": "P10",
+				"IRQ": null,
+				"UART": "0_RX"
+			},
+			"25": {
+				"C_NAME": "GPIO11",
+				"GPIO": "P11",
+				"IRQ": null,
+				"UART": "0_TX"
+			},
+			"26": {
+				"C_NAME": "GPIO12",
+				"GPIO": "P12",
+				"IRQ": null,
+				"I2C": "0_SCL",
+				"PWM": 10,
+				"ADC": 14
+			},
+			"27": {
+				"C_NAME": "GPIO13",
+				"GPIO": "P13",
+				"IRQ": null,
+				"I2C": "0_SDA",
+				"PWM": 11,
+				"ADC": 15
+			},
+			"28": {
+				"C_NAME": "GPIO22",
+				"GPIO": "P22",
+				"IRQ": null,
+				"PWM": 8
+			},
+			"30": {
+				"IO": "I",
+				"CTRL": "CEN"
+			},
+			"36": {
+				"C_NAME": "GPIO14",
+				"GPIO": "P14",
+				"IRQ": null,
+				"SPI": "SCK",
+				"I2C": "1_SCL"
+			},
+			"37": {
+				"C_NAME": "GPIO15",
+				"GPIO": "P15",
+				"IRQ": null,
+				"SPI": "CS",
+				"I2C": "1_SDA"
+			},
+			"38": {
+				"C_NAME": "GPIO16",
+				"GPIO": "P16",
+				"IRQ": null,
+				"SPI": "MOSI"
+			},
+			"39": {
+				"C_NAME": "GPIO17",
+				"GPIO": "P17",
+				"IRQ": null,
+				"SPI": "MISO"
+			},
+			"40": {
+				"C_NAME": "GPIO18",
+				"GPIO": "P18",
+				"IRQ": null,
+				"PWM": 4,
+				"UART": "2_RX"
+			}
+		}
+	}
+}

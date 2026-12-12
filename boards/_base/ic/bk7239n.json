@@ -6,14 +6,16 @@
 				"GPIO": "P0",
 				"IRQ": null,
 				"I2C": "1_SCL",
-				"UART": "1_TX"
+				"UART": "1_TX",
+				"SWD": "CLK"
 			},
 			"1": {
 				"C_NAME": "GPIO1",
 				"GPIO": "P1",
 				"IRQ": null,
 				"I2C": "1_SDA",
-				"UART": "1_RX"
+				"UART": "1_RX",
+				"SWD": "DIO"
 			},
 			"2": {
 				"C_NAME": "GPIO2",
@@ -73,14 +75,12 @@
 				"C_NAME": "GPIO10",
 				"GPIO": "P10",
 				"IRQ": null,
-				"SWD": "CLK",
 				"UART": "0_RX"
 			},
 			"11": {
 				"C_NAME": "GPIO11",
 				"GPIO": "P11",
 				"IRQ": null,
-				"SWD": "DIO",
 				"UART": "0_TX"
 			},
 			"12": {

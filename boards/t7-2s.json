@@ -1,7 +1,7 @@
 {
 	"_base": [
 		"beken-7239n",
-		"ic/bk7239n",
+		"ic/bk7239n-qfn40",
 		"beken-7239n-tuya",
 		"pcb/t7-2s",
 		"pcb/t7-2s-test"
