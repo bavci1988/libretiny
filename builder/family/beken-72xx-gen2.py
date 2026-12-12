@@ -268,6 +268,9 @@ queue.AppendPublic(
         *SOC_DATA.get("linkflags", []),
     ],
 )
+# Tuya modules swap TX and RX of UART1 (only read by the BK7239N SDK)
+if board.get("build.armino_ty_board", False):
+    queue.AppendPublic(CPPDEFINES=[("CONFIG_CUSTOMIZE_TY_BOARD", "1")])
 queue.AppendPrivate(
     CCFLAGS=[
         "-Wno-address",
