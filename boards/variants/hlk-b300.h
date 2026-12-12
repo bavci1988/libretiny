@@ -6,9 +6,9 @@
 
 // Pins
 // ----
-#define PINS_COUNT         14 // Total GPIO count
-#define NUM_DIGITAL_PINS   14 // Digital inputs/outputs
-#define NUM_ANALOG_INPUTS  6  // ADC inputs
+#define PINS_COUNT         13 // Total GPIO count
+#define NUM_DIGITAL_PINS   13 // Digital inputs/outputs
+#define NUM_ANALOG_INPUTS  4  // ADC inputs
 #define NUM_ANALOG_OUTPUTS 6  // PWM & DAC outputs
 #define PINS_GPIO_MAX      22 // Last usable GPIO number
 
@@ -29,17 +29,17 @@
 
 // Serial ports
 // ------------
+#define PIN_SERIAL0_RX  10u // GPIO10
 #define PIN_SERIAL0_TX  11u // GPIO11
 #define PIN_SERIAL1_RX  1u  // GPIO1
 #define PIN_SERIAL1_TX  0u  // GPIO0
+#define PINS_SERIAL0_RX {10u}
 #define PINS_SERIAL0_TX {11u}
 #define PINS_SERIAL1_RX {1u}
 #define PINS_SERIAL1_TX {0u}
 
 // Pin function macros
 // -------------------
-#define PIN_ADC1  2u  // GPIO2
-#define PIN_ADC2  3u  // GPIO3
 #define PIN_ADC3  4u  // GPIO4
 #define PIN_ADC4  5u  // GPIO5
 #define PIN_ADC10 8u  // GPIO8
@@ -47,11 +47,10 @@
 #define PIN_MISO  17u // GPIO17
 #define PIN_P0    0u  // GPIO0
 #define PIN_P1    1u  // GPIO1
-#define PIN_P2    2u  // GPIO2
-#define PIN_P3    3u  // GPIO3
 #define PIN_P4    4u  // GPIO4
 #define PIN_P5    5u  // GPIO5
 #define PIN_P8    8u  // GPIO8
+#define PIN_P10   10u // GPIO10
 #define PIN_P11   11u // GPIO11
 #define PIN_P12   12u // GPIO12
 #define PIN_P14   14u // GPIO14
@@ -65,9 +64,10 @@
 #define PIN_PWM8  22u // GPIO22
 #define PIN_PWM9  5u  // GPIO5
 #define PIN_PWM10 12u // GPIO12
+#define PIN_RX0   10u // GPIO10
 #define PIN_RX1   1u  // GPIO1
 #define PIN_SCK   14u // GPIO14
-#define PIN_SCL1  4u  // GPIO4
+#define PIN_SCL1  0u  // GPIO0
 #define PIN_SDA0  21u // GPIO21
 #define PIN_TX0   11u // GPIO11
 #define PIN_TX1   0u  // GPIO0
@@ -84,25 +84,22 @@
 // Arduino pin names
 // -----------------
 #define PIN_D0  5u  // GPIO5
-#define PIN_D1  2u  // GPIO2
-#define PIN_D2  11u // GPIO11
-#define PIN_D3  12u // GPIO12
-#define PIN_D4  14u // GPIO14
-#define PIN_D5  17u // GPIO17
-#define PIN_D6  20u // GPIO20
-#define PIN_D7  21u // GPIO21
-#define PIN_D8  22u // GPIO22
-#define PIN_D9  0u  // GPIO0
-#define PIN_D10 8u  // GPIO8
+#define PIN_D1  4u  // GPIO4
+#define PIN_D2  14u // GPIO14
+#define PIN_D3  17u // GPIO17
+#define PIN_D4  20u // GPIO20
+#define PIN_D5  21u // GPIO21
+#define PIN_D6  22u // GPIO22
+#define PIN_D7  12u // GPIO12
+#define PIN_D8  8u  // GPIO8
+#define PIN_D9  10u // GPIO10
+#define PIN_D10 11u // GPIO11
 #define PIN_D11 1u  // GPIO1
-#define PIN_D12 3u  // GPIO3
-#define PIN_D13 4u  // GPIO4
+#define PIN_D12 0u  // GPIO0
 #define PIN_A0  5u  // GPIO5
-#define PIN_A1  2u  // GPIO2
+#define PIN_A1  4u  // GPIO4
 #define PIN_A2  12u // GPIO12
 #define PIN_A3  8u  // GPIO8
-#define PIN_A4  3u  // GPIO3
-#define PIN_A5  4u  // GPIO4
 
 // Static pin names
 // ----------------
@@ -110,8 +107,6 @@ static const unsigned char A0 = PIN_A0;
 static const unsigned char A1 = PIN_A1;
 static const unsigned char A2 = PIN_A2;
 static const unsigned char A3 = PIN_A3;
-static const unsigned char A4 = PIN_A4;
-static const unsigned char A5 = PIN_A5;
 static const unsigned char D0 = PIN_D0;
 static const unsigned char D1 = PIN_D1;
 static const unsigned char D2 = PIN_D2;
@@ -125,4 +120,3 @@ static const unsigned char D9 = PIN_D9;
 static const unsigned char D10 = PIN_D10;
 static const unsigned char D11 = PIN_D11;
 static const unsigned char D12 = PIN_D12;
-static const unsigned char D13 = PIN_D13;
