@@ -99,6 +99,13 @@
 		"id": "0x12727376",
 		"short_name": "BK7236"
 	},
+	"beken-7239n": {
+		"parent": "beken-72xx-gen2",
+		"code": "bk7239n",
+		"description": "Beken 7239N",
+		"id": "0xBFB92EF7",
+		"short_name": "BK7239N"
+	},
 	"boufallo-bl678": {
 		"parent": null,
 		"code": "bl678",

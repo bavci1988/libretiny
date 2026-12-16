@@ -12,7 +12,38 @@ extern bk_err_t gpio_dev_unmap(gpio_id_t gpio_id);
 // PWM clock: XTAL (selected by the PWM driver)
 #define PWM_TICKS_PER_US (CONFIG_XTAL_FREQ / 1000 / 1000)
 
-// channel numbers as in ARMINO's GPIO_PWM_MAP_TABLE
+// channel numbers as in ARMINO's GPIO_PWM_MAP_TABLE and ADC_DEV_MAP
+#if CONFIG_SOC_BK7239N
+static const gpio_id_t pwmToGpio[] = {
+	GPIO_6,	 // PWM0
+	GPIO_7,	 // PWM1
+	GPIO_8,	 // PWM2
+	GPIO_9,	 // PWM3
+	GPIO_18, // PWM4
+	GPIO_19, // PWM5
+	GPIO_20, // PWM6
+	GPIO_21, // PWM7
+	GPIO_22, // PWM8
+	GPIO_5,	 // PWM9
+	GPIO_12, // PWM10
+	GPIO_13, // PWM11
+};
+
+static const struct {
+	gpio_id_t gpio;
+	adc_chan_t chan;
+} adcToGpio[] = {
+	{GPIO_2,  ADC_1 },
+	{GPIO_3,  ADC_2 },
+	{GPIO_4,  ADC_3 },
+	{GPIO_5,  ADC_4 },
+	{GPIO_6,  ADC_5 },
+	{GPIO_7,  ADC_6 },
+	{GPIO_8,  ADC_10},
+	{GPIO_12, ADC_14},
+	{GPIO_13, ADC_15},
+};
+#else
 static const gpio_id_t pwmToGpio[] = {
 	GPIO_18, // PWM0
 	GPIO_19, // PWM1
@@ -28,7 +59,6 @@ static const gpio_id_t pwmToGpio[] = {
 	GPIO_37, // PWM11
 };
 
-// channel numbers as in ARMINO's ADC_DEV_MAP
 static const struct {
 	gpio_id_t gpio;
 	adc_chan_t chan;
@@ -45,6 +75,7 @@ static const struct {
 	{GPIO_12, ADC_14},
 	{GPIO_13, ADC_15},
 };
+#endif
 
 static int gpioToPwm(gpio_id_t gpio) {
 	for (unsigned int i = 0; i < sizeof(pwmToGpio) / sizeof(pwmToGpio[0]); i++) {
@@ -133,6 +164,7 @@ void analogWrite(pin_size_t pinNumber, int value) {
 	if (chan < 0)
 		return;
 
+#if !CONFIG_SOC_BK7239N
 	if (!pinEnabled(pin, PIN_PWM)) {
 		// two channels share one timer and one compare value (0/1, 2/3, ...):
 		// the second pin of a pair would repeat or change the output of the first
@@ -147,6 +179,7 @@ void analogWrite(pin_size_t pinNumber, int value) {
 			return;
 		}
 	}
+#endif
 
 	// GPIO can't be used together with PWM
 	pinRemoveMode(pin, PIN_GPIO | PIN_IRQ);

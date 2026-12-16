@@ -1,0 +1,18 @@
+{
+	"_base": [
+		"beken-7239n",
+		"ic/bk7239n-qfn40",
+		"beken-7239n-tuya",
+		"pcb/t7-u"
+	],
+	"build": {
+		"mcu": "bk7239n",
+		"variant": "t7-u-ipex"
+	},
+	"name": "T7-U-IPEX Wi-Fi Module",
+	"url": "https://developer.tuya.com/en/docs/iot/T7-U-IPEX-Module-Datasheet?id=Kfaxcjgw6pc8n",
+	"vendor": "Tuya Inc.",
+	"pcb": {
+		"symbol": "T7-U-IPEX"
+	}
+}

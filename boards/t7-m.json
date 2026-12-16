@@ -1,0 +1,18 @@
+{
+	"_base": [
+		"beken-7239n",
+		"ic/bk7239n-qfn40",
+		"beken-7239n-tuya",
+		"pcb/t7-m"
+	],
+	"build": {
+		"mcu": "bk7239n",
+		"variant": "t7-m"
+	},
+	"name": "T7-M Wi-Fi Module",
+	"url": "https://developer.tuya.com/en/docs/iot/T7-M-Module-Datasheet?id=Kftbmxohc894t",
+	"vendor": "Tuya Inc.",
+	"pcb": {
+		"symbol": "T7-M"
+	}
+}

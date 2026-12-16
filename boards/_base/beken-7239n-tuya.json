@@ -1,0 +1,20 @@
+{
+	"build": {
+		"armino_ty_board": true
+	},
+	"pcb": {
+		"ic": {
+			"21": {
+				"UART": "1_RX"
+			},
+			"20": {
+				"UART": "1_TX"
+			}
+		}
+	},
+	"doc": {
+		"extra": [
+			"UART1 uses the Tuya pinout of the SDK (`CONFIG_CUSTOMIZE_TY_BOARD`): TX on P1, RX on P0."
+		]
+	}
+}
