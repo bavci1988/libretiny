@@ -271,6 +271,9 @@ queue.AppendPublic(
 # Tuya modules swap TX and RX of UART1 (only read by the BK7239N SDK)
 if board.get("build.armino_ty_board", False):
     queue.AppendPublic(CPPDEFINES=[("CONFIG_CUSTOMIZE_TY_BOARD", "1")])
+# the bootloader takes RBL OTA packages (lt_ota.c checks for them)
+if board.get("build.bkota.format", None) == "rbl":
+    env.Append(CPPDEFINES=[("LT_BKOTA_FORMAT_RBL", "1")])
 queue.AppendPrivate(
     CCFLAGS=[
         "-Wno-address",
@@ -1044,6 +1047,7 @@ ota_format = board.get("build.bkota.format", None)
 image_app_crc = "${BUILD_DIR}/image_${MCULC}_app.${FLASH_APP_OFFSET}.crc"
 image_ota_ug = "${BUILD_DIR}/image_${MCULC}_app.ota.ug.bin"
 image_diff2ya_info = "${BUILD_DIR}/image_${MCULC}_app.diff2ya.dat"
+image_ota_rbl = "${BUILD_DIR}/image_${MCULC}_app.ota.rbl"
 env.Replace(
     # linker command (CRC + packaging)
     LINK='${LTCHIPTOOL} link2bin ${BOARD_JSON} "" ""',
@@ -1054,5 +1058,7 @@ env.Replace(
         # diff2ya format - use UG image for 'download' and flash info partition
         ota_format == "diff2ya" and f"{image_ota_ug}=device:download",
         ota_format == "diff2ya" and f"{image_diff2ya_info}=device:diff2ya",
+        # RBL format - use RBL package for 'download'
+        ota_format == "rbl" and f"{image_ota_rbl}=device:download",
     ],
 )
