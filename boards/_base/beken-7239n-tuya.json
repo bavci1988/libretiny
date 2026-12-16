@@ -2,6 +2,15 @@
 	"build": {
 		"armino_ty_board": true
 	},
+	"flash": {
+		"app": "0x011000+0x231000",
+		"download": "0x242000+0x187000",
+		"kvs": "0x3E7000+0x8000",
+		"userdata": "0x3EF000+0xF000"
+	},
+	"upload": {
+		"maximum_size": 2158592
+	},
 	"pcb": {
 		"ic": {
 			"21": {
@@ -13,7 +22,11 @@
 		}
 	},
 	"doc": {
+		"params": {
+			"layout": "**Tuya T7** (app 0x011000, OTA 0x242000 or as the bootloader says, RF 0x3FE000)"
+		},
 		"extra": [
+			"Tuya bootloaders use 'download' at 0x242000 (older) or 0x264000 (newer); OTA takes the offset from the bootloader. The app ends at 0x242000 and kvs/userdata sit above 0x3E7000, outside both.",
 			"UART1 uses the Tuya pinout of the SDK (`CONFIG_CUSTOMIZE_TY_BOARD`): TX on P1, RX on P0."
 		]
 	}

@@ -4,7 +4,14 @@
 		"f_cpu": "160000000L",
 		"prefix": "arm-none-eabi-",
 		"ldscript": "bk7239n_bsp.ld",
-		"bkxip_base": "0x02000000"
+		"bkxip_base": "0x02000000",
+		"bkota": {
+			"format": "rbl",
+			"encryption": "aes256",
+			"compression": "gzip",
+			"key": "0123456789ABCDEF0123456789ABCDEF",
+			"iv": "0123456789ABCDEF"
+		}
 	},
 	"flash": {
 		"bootloader": "0x000000+0x11000",
@@ -43,7 +50,8 @@
 		},
 		"extra": [
 			"Bootloader and app partitions contain CRC16 sums every 32 bytes. Offsets and sizes are physical flash addresses including the CRC bytes.",
-			"The app partition starts with the 4 KiB sys_persist_config block; the vector table follows it."
+			"The app partition starts with the 4 KiB sys_persist_config block; the vector table follows it.",
+			"OTA writes an RBL package (gzip, AES-256 with the SDK default key) to the 'download' partition. If the bootloader's own partition table places 'download' elsewhere, OTA follows the bootloader."
 		]
 	}
 }
