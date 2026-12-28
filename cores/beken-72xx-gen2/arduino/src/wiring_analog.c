@@ -30,13 +30,13 @@ static const struct {
 	gpio_id_t gpio;
 	adc_chan_t chan;
 } adcToGpio[] = {
-	{GPIO_2,  ADC_1 },
-	{GPIO_3,  ADC_2 },
-	{GPIO_4,  ADC_3 },
-	{GPIO_5,  ADC_4 },
-	{GPIO_6,  ADC_5 },
-	{GPIO_7,  ADC_6 },
-	{GPIO_8,  ADC_10},
+	{GPIO_2,	 ADC_1 },
+	{GPIO_3,	 ADC_2 },
+	{GPIO_4,	 ADC_3 },
+	{GPIO_5,	 ADC_4 },
+	{GPIO_6,	 ADC_5 },
+	{GPIO_7,	 ADC_6 },
+	{GPIO_8,	 ADC_10},
 	{GPIO_12, ADC_14},
 	{GPIO_13, ADC_15},
 };
@@ -99,8 +99,27 @@ uint16_t analogReadVoltage(pin_size_t pinNumber) {
 	// GPIO can't be used together with ADC
 	pinRemoveMode(pin, PIN_GPIO | PIN_IRQ | PIN_PWM);
 
-	// same sequence as ARMINO's "adc" CLI command
 	uint16_t value = 0;
+#if CONFIG_SARADC_V1P2
+	// SARADC v1.2 (BK7239N): same sequence as its "adc" CLI command; the legacy API
+	// of this driver version doesn't return a conversion of the selected channel
+	adc_config_t config	 = {0};
+	config.chan			 = chan;
+	config.adc_mode		 = ADC_CONTINUOUS_MODE;
+	config.src_clk		 = 1;
+	config.clk			 = 0x1E13D;
+	config.saturate_mode = 4;
+	config.steady_ctrl	 = 7;
+	config.adc_filter	 = 0;
+	config.sample_rate	 = 0;
+	bk_err_t ret		 = bk_adc_channel_init(&config);
+	if (ret == BK_OK)
+		ret = bk_adc_channel_read(chan, &value, ADC_READ_SEMAPHORE_WAIT_TIME);
+	bk_adc_channel_deinit(chan);
+	if (ret != BK_OK)
+		return 0;
+#else
+	// same sequence as ARMINO's "adc" CLI command
 	if (bk_adc_acquire() != BK_OK)
 		return 0;
 	sys_drv_set_ana_pwd_gadc_buf(1);
@@ -129,6 +148,7 @@ uint16_t analogReadVoltage(pin_size_t pinNumber) {
 	bk_adc_release();
 	if (ret != BK_OK)
 		return 0;
+#endif
 
 	// calibrated value in volts (ARMINO's 1 V / 2 V calibration points)
 	float voltage = bk_adc_data_calculate(value, chan);
