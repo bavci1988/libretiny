@@ -1,7 +1,7 @@
 {
 	"build": {
 		"family": "BK7239N",
-		"f_cpu": "160000000L",
+		"f_cpu": "120000000L",
 		"prefix": "arm-none-eabi-",
 		"ldscript": "bk7239n_bsp.ld",
 		"bkxip_base": "0x02000000",
