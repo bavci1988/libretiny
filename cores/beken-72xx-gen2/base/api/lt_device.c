@@ -48,3 +48,26 @@ lt_reboot_reason_t lt_get_reboot_reason() {
 			return REBOOT_REASON_UNKNOWN;
 	}
 }
+
+#if CONFIG_AON_PMU_REG0_REFACTOR_DEV
+#include <cmsis_gcc.h>
+#include <reset_reason.h>
+
+void aon_pmu_drv_r0_latch_to_r7b(void);
+void user_nmi_handler(uint32_t lr, uint32_t sp);
+uint32_t sys_get_reboot_tag(void);
+
+// Replaces the weak NMI handler of the CMSIS startup code. Without the debug dump, ARMINO's
+// user_nmi_handler() writes RESET_SOURCE_NMI_WDT only to AON PMU r0, which a watchdog reset
+// does not keep; the reset reason is read from r7b, so it showed "power on". Latch r0 to r7b
+// first, like the crash handlers and bk_wdt_force_reboot() do.
+__attribute__((section(".itcm"))) void NMI_Handler(void) {
+	uint32_t lr = (uint32_t)__builtin_return_address(0);
+	uint32_t sp = __get_MSP();
+	if (sys_get_reboot_tag() != REBOOT_TAG_REQ) {
+		bk_misc_set_reset_reason(RESET_SOURCE_NMI_WDT);
+		aon_pmu_drv_r0_latch_to_r7b();
+	}
+	user_nmi_handler(lr, sp);
+}
+#endif
