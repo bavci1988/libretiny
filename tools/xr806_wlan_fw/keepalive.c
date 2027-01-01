@@ -50,7 +50,7 @@
 #define WAKE_PORT_1 80
 #endif
 #ifndef WAKE_PORT_2
-#define WAKE_PORT_2 3232
+#define WAKE_PORT_2 8892 /* ESPHome OTA on LibreTiny */
 #endif
 #ifndef WAKE_PORT_3
 #define WAKE_PORT_3 6053
