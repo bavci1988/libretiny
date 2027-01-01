@@ -536,14 +536,19 @@ void xr806_keepalive_host_awake(void) {
 	request(WLAN_EXT_CMD_SET_P2P_HOST_SLEEP, 0);
 }
 
-void xr806_keepalive_stop(void) {
+bool xr806_keepalive_stop(void) {
 	// The host-sleep filter has a command of its own; the other two leave it on
 	request(WLAN_EXT_CMD_SET_P2P_HOST_SLEEP, 0);
+	// Each of the two stops the firmware's timers, so one that arrives is enough
+	bool stopped = false;
 	memset(&offload_cmd.kpalive, 0, sizeof(offload_cmd.kpalive));
-	request(WLAN_EXT_CMD_SET_P2P_KPALIVE_CFG, (uint32_t)&offload_cmd.kpalive);
+	if (request(WLAN_EXT_CMD_SET_P2P_KPALIVE_CFG, (uint32_t)&offload_cmd.kpalive) == 0)
+		stopped = true;
 	memset(&offload_cmd.svr, 0, sizeof(offload_cmd.svr));
-	request(WLAN_EXT_CMD_SET_P2P_SVR, (uint32_t)&offload_cmd.svr);
+	if (request(WLAN_EXT_CMD_SET_P2P_SVR, (uint32_t)&offload_cmd.svr) == 0)
+		stopped = true;
 	wlan_ext_p2p_state_set(WLAN_EXT_P2P_STATE_INIT);
+	return stopped;
 }
 
 // The ROM's timer list (head: first node, ..., +0x14 processing flag), the period and retransmit timers of server 0
