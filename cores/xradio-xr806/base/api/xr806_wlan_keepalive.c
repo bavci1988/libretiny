@@ -514,7 +514,8 @@ bool xr806_keepalive_start(
 
 bool xr806_keepalive_read_state(xr806_keepalive_state_t *state) {
 	uint32_t words[STATE_WORDS];
-	if (xr806_wlan_read_words(STATE_ADDRESS, words, STATE_WORDS) != 0)
+	// A request while the driver recovers faults the CPU, as in xr806_keepalive_wake_planned()
+	if (xr806_wlan_unusable() || xr806_wlan_read_words(STATE_ADDRESS, words, STATE_WORDS) != 0)
 		return false;
 	state->seq		 = words[0];
 	state->ack		 = words[1];
