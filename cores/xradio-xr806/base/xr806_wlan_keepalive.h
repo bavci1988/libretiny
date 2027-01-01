@@ -139,7 +139,8 @@ bool xr806_keepalive_wake_planned(void);
 void xr806_keepalive_host_awake(void);
 /**
  * Stops the keepalive and clears the connection from the firmware.
- * @return false if no stop command reached the firmware, which may then still send on the connection
+ * @return false if no stop command reached the firmware, which may then still send on the connection. True means it
+ *         stopped sending; the connection is only cleared when the server command arrived too.
  */
 bool xr806_keepalive_stop(void);
 /** Logs the WLAN core's timers, for keepalive timers that stopped firing. */
