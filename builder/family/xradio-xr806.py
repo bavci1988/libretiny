@@ -323,12 +323,16 @@ if board.get("build.xr806_wlan_keepalive", "no") == "yes":
     sys.path.insert(0, join(env.PioPlatform().get_dir(), "tools"))
     import xr806_wlan_fw
 
-    toolchain_bin = join(env.PioPlatform().get_package_dir("toolchain-gccarmnoneeabi"), "bin")
+    toolchain_bin = join(
+        env.PioPlatform().get_package_dir("toolchain-gccarmnoneeabi"), "bin"
+    )
 
     def build_wlan_fw(target, source, env):
         from pathlib import Path
 
-        xr806_wlan_fw.write_firmware(Path(str(source[0])), Path(str(target[0])), Path(toolchain_bin))
+        xr806_wlan_fw.write_firmware(
+            Path(str(source[0])), Path(str(target[0])), Path(toolchain_bin)
+        )
 
     wlan_fw = env.Command(
         join("$BUILD_DIR", "wlan_fw_keepalive.bin"),
@@ -336,8 +340,11 @@ if board.get("build.xr806_wlan_keepalive", "no") == "yes":
             join("$SDK_DIR", "bin", "xradio_v3", "wlan_fw.bin"),
             *env.Glob(join(env.PioPlatform().get_dir(), "tools", "xr806_wlan_fw", "*")),
         ],
-        env.VerboseAction(build_wlan_fw, "Building WLAN firmware with the keepalive module"),
+        env.VerboseAction(
+            build_wlan_fw, "Building WLAN firmware with the keepalive module"
+        ),
     )
+
     def write_blob_source(target, source, env):
         # The firmware as read-only data in XIP flash
         with open(str(target[0]), "w") as f:
